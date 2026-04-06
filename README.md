@@ -1,13 +1,13 @@
 # genai_assignment7 — Document QA with Streamlit & LangChain
 
-A conversational question-answering application that lets you upload a PDF or plain-text document and ask questions about its content using OpenAI and LangChain.
+A conversational question-answering application that lets you upload a PDF or plain-text document and ask questions about its content using **Groq** (free LLM API) and **LangChain**.
 
 ## Features
 
 - 📄 Upload **PDF** or **TXT** documents
 - 💬 Multi-turn conversational chat with memory
-- 🔍 Semantic search via **FAISS** vector store
-- ⚡ Powered by **LangChain** + **OpenAI** (`gpt-3.5-turbo`)
+- 🔍 Semantic search via **FAISS** vector store with local **HuggingFace** embeddings (`all-MiniLM-L6-v2`)
+- ⚡ Powered by **LangChain** + **Groq** (`llama3-8b-8192`) — no paid API required
 - 🖥️ Clean **Streamlit** UI
 
 ## Setup
@@ -32,13 +32,13 @@ source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 4. Configure your OpenAI API key
+### 4. Get a free Groq API key
 
-Copy `.env.example` to `.env` and add your key:
+Sign up at [console.groq.com](https://console.groq.com) and generate a free API key, then copy `.env.example` to `.env` and add your key:
 
 ```bash
 cp .env.example .env
-# then edit .env and set OPENAI_API_KEY=sk-...
+# then edit .env and set GROQ_API_KEY=gsk_...
 ```
 
 Alternatively you can paste your API key directly in the app sidebar.
@@ -53,9 +53,9 @@ Open [http://localhost:8501](http://localhost:8501) in your browser.
 
 ## Usage
 
-1. Enter your **OpenAI API key** in the sidebar (or set it in `.env`).
+1. Enter your **Groq API key** in the sidebar (or set it in `.env`).
 2. **Upload** a PDF or TXT file using the sidebar uploader.
-3. Wait for the document to be processed (chunked and embedded).
+3. Wait for the document to be processed (chunked and embedded locally — no API call needed for embeddings).
 4. **Type a question** in the chat input at the bottom of the page.
 5. Receive an AI-generated answer sourced from your document.
 6. Continue the conversation — the app remembers previous messages.

@@ -6,8 +6,9 @@ from dotenv import load_dotenv
 from langchain.chains import ConversationalRetrievalChain
 from langchain.memory import ConversationBufferMemory
 from langchain_community.document_loaders import PyPDFLoader, TextLoader
+from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_community.vectorstores import FAISS
-from langchain_openai import ChatOpenAI, OpenAIEmbeddings
+from langchain_groq import ChatGroq
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 load_dotenv()
@@ -16,6 +17,8 @@ load_dotenv()
 CHUNK_SIZE = 1000
 CHUNK_OVERLAP = 200
 NUM_RETRIEVED_DOCS = 4
+GROQ_MODEL = "llama3-8b-8192"
+EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 
 st.set_page_config(
     page_title="Document QA",
@@ -28,8 +31,8 @@ st.markdown("Upload a document and ask questions about its content.")
 
 
 def get_api_key() -> str:
-    """Return the OpenAI API key from sidebar input or environment variable."""
-    key = st.session_state.get("openai_api_key") or os.getenv("OPENAI_API_KEY", "")
+    """Return the Groq API key from sidebar input or environment variable."""
+    key = st.session_state.get("groq_api_key") or os.getenv("GROQ_API_KEY", "")
     return key
 
 
@@ -52,18 +55,18 @@ def load_document(uploaded_file) -> list:
     return docs
 
 
-def build_vectorstore(docs: list, api_key: str) -> FAISS:
-    """Split documents and build a FAISS vector store."""
+def build_vectorstore(docs: list) -> FAISS:
+    """Split documents and build a FAISS vector store using local HuggingFace embeddings."""
     splitter = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
     chunks = splitter.split_documents(docs)
-    embeddings = OpenAIEmbeddings(api_key=api_key)
+    embeddings = HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL)
     vectorstore = FAISS.from_documents(chunks, embeddings)
     return vectorstore
 
 
 def build_chain(vectorstore: FAISS, api_key: str) -> ConversationalRetrievalChain:
     """Build a conversational retrieval chain backed by the vector store."""
-    llm = ChatOpenAI(model="gpt-3.5-turbo", temperature=0, api_key=api_key)
+    llm = ChatGroq(model=GROQ_MODEL, temperature=0, api_key=api_key)
     memory = ConversationBufferMemory(memory_key="chat_history", return_messages=True)
     st.session_state["memory"] = memory
     chain = ConversationalRetrievalChain.from_llm(
@@ -78,13 +81,13 @@ def build_chain(vectorstore: FAISS, api_key: str) -> ConversationalRetrievalChai
 with st.sidebar:
     st.header("⚙️ Configuration")
     api_key_input = st.text_input(
-        "OpenAI API Key",
+        "Groq API Key",
         type="password",
-        placeholder="sk-...",
-        help="Your OpenAI API key. Alternatively set OPENAI_API_KEY in a .env file.",
+        placeholder="gsk_...",
+        help="Your Groq API key (free at console.groq.com). Alternatively set GROQ_API_KEY in a .env file.",
     )
     if api_key_input:
-        st.session_state["openai_api_key"] = api_key_input
+        st.session_state["groq_api_key"] = api_key_input
 
     st.divider()
     st.header("📂 Upload Document")
@@ -97,12 +100,12 @@ with st.sidebar:
     if uploaded_file:
         api_key = get_api_key()
         if not api_key:
-            st.warning("Please enter your OpenAI API key above.")
+            st.warning("Please enter your Groq API key above.")
         else:
             with st.spinner("Processing document…"):
                 try:
                     docs = load_document(uploaded_file)
-                    vectorstore = build_vectorstore(docs, api_key)
+                    vectorstore = build_vectorstore(docs)
                     st.session_state["chain"] = build_chain(vectorstore, api_key)
                     st.session_state["chat_history"] = []
                     st.session_state["processed_file"] = uploaded_file.name
